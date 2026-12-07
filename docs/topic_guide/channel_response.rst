@@ -58,7 +58,7 @@ The wavelength response is defined as,
 
 .. math::
 
-    R(\lambda,t) = A_{\mathrm{eff}}(\lambda,t)f(\lambda)\frac{pg}{s}\quad[\mathrm{cm}^2\,\mathrm{DN}\,\mathrm{photon}^{-1}\,\mathrm{sr}\,\mathrm{pixel}^{-1}]
+    R(\lambda,t) = A_{\mathrm{eff}}(\lambda,t)n(\lambda)pg\quad[\mathrm{cm}^2\,\mathrm{DN}\,\mathrm{photon}^{-1}\,\mathrm{sr}\,\mathrm{pixel}^{-1}]
 
 It has a physical type of area DN per photon solid angle per pixel.
 
@@ -92,6 +92,20 @@ The energy-to-electron conversion, :math:`s`, describes the conversion between e
 This is commonly referred to as the *electron-hole-pair-creation energy*.
 It has a physical type of energy per electron.
 For silicon detectors, a value of :math:`s=3.65\,\mathrm{eV}\,\mathrm{electron}^{-1}` is typically used as this is approximately the energy required to free an electron in silicon.
+
+Photon-to-Electron Conversion
+-----------------------------
+
+The photon-to-electron conversion, :math:`n(\lambda)`, is the number of electrons that a detected photon of wavelength :math:`\lambda` frees in the detector.
+It has a physical type of electron per photon.
+By default, it is the energy of the photon divided by the energy needed to free one electron,
+
+.. math::
+
+    n(\lambda) = \frac{f(\lambda)}{s}\quad[\mathrm{electron}\,\mathrm{photon}^{-1}]
+
+A channel can replace this default.
+For example, a photon with less energy than :math:`s` that is detected still frees one electron, so a channel that extends to such wavelengths can use :math:`n(\lambda)=\max(f(\lambda)/s, 1)`.
 
 Pixel Solid Angle
 -----------------
