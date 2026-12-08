@@ -1,6 +1,7 @@
 """
 Classes for computing the temperature response
 """
+import numpy as np
 import xarray
 
 import astropy.units as u
@@ -147,6 +148,10 @@ class SourceSpectra:
         calculated by integrating the source spectra over the wavelength dimension,
         weighted by the wavelength response of the instrument.
 
+        The integral is computed on the wavelengths of both the spectra and the
+        channel, with linear interpolation between them. The spectra and the
+        wavelength response are each taken to be zero outside their own wavelengths.
+
         Parameters
         ----------
         channel: `~sunkit_instruments.response.abstractions.AbstractChannel`
@@ -165,13 +170,14 @@ class SourceSpectra:
                                    attrs={'unit': 'Angstrom'}),],
             attrs={'unit': wave_response.unit.to_string()}
         )
-        spec_interp = self._da.interp(
-            wavelength=da_response.wavelength,
-            kwargs={'bounds_error': False, 'fill_value': 0.0},
-        )
-        spec_interp_weighted = spec_interp * da_response
-        temp_response = spec_interp_weighted.integrate(coord='wavelength')
-        final_unit = (u.Unit(spec_interp.unit)
+        # Integrate on both sets of wavelengths, so that neither narrow lines in the
+        # spectra nor narrow features of the response fall between the samples
+        wavelength = np.union1d(self._da.wavelength.data, da_response.wavelength.data)
+        kwargs = {'bounds_error': False, 'fill_value': 0.0}
+        spec_weighted = (self._da.interp(wavelength=wavelength, kwargs=kwargs)
+                         * da_response.interp(wavelength=wavelength, kwargs=kwargs))
+        temp_response = spec_weighted.integrate(coord='wavelength')
+        final_unit = (u.Unit(self._da.unit)
                       * u.Unit(da_response.attrs['unit'])
-                      * u.Unit(spec_interp_weighted.wavelength.unit))
+                      * u.Unit(self._da.wavelength.unit))
         return u.Quantity(temp_response.data, final_unit)

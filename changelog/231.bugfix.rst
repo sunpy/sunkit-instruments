@@ -1,0 +1,2 @@
+`~sunkit_instruments.response.SourceSpectra.temperature_response` now integrates on the wavelengths of both the spectra and the channel, instead of interpolating the spectra onto the channel wavelengths, so that spectra sampled more finely than the channel keep their flux.
+It also no longer returns a negative response for a channel whose wavelengths are in descending order.

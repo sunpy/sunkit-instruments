@@ -90,3 +90,44 @@ def test_temperature_response(fake_channel, fake_spectra, obstime):
     temp_response = fake_spectra.temperature_response(fake_channel, obstime=obstime)
     assert isinstance(temp_response, u.Quantity)
     assert temp_response.shape == fake_spectra.temperature.shape
+
+
+@pytest.mark.parametrize("offset", [0, 0.5])
+def test_temperature_response_line(fake_channel, offset):
+    # A unit-integral line on (0) or between (0.5) channel wavelengths gives the response at the line
+    line = fake_channel.wavelength[50] + offset * np.diff(fake_channel.wavelength)[50]
+    delta = 0.02 * u.AA
+    wavelength = line + np.arange(-100, 101) * delta
+    data = np.zeros((1, wavelength.size)) * u.Unit("photon cm3 s-1 sr-1 Angstrom-1")
+    data[0, 100] = u.Quantity(1, "photon cm3 s-1 sr-1") / delta
+    expected = np.interp(line, fake_channel.wavelength, fake_channel.wavelength_response())
+    for order in [slice(None), slice(None, None, -1)]:
+        spectra = SourceSpectra([1e6] * u.K, wavelength[order], data[:, order])
+        assert u.allclose(spectra.temperature_response(fake_channel), expected * u.Quantity(1, "photon cm3 s-1 sr-1"))
+
+
+def test_temperature_response_coarse_spectra(fake_channel):
+    # A flat spectrum gives the same response however coarsely it is sampled,
+    # here with no sample within 2 Angstrom of the peak of the channel
+    responses = []
+    for step in [0.1, 5]:
+        wavelength = np.arange(97.5, 203, step) * u.AA
+        data = np.ones((1, wavelength.size)) * u.Unit("photon cm3 s-1 sr-1 Angstrom-1")
+        responses.append(SourceSpectra([1e6] * u.K, wavelength, data).temperature_response(fake_channel))
+    assert u.allclose(*responses)
+
+
+def test_temperature_response_descending_channel(fake_channel, fake_spectra):
+    # The same channel with its wavelengths in descending order, as a channel defined in energy has
+    class DescendingChannel(TestChannel):
+        @property
+        def wavelength(self):
+            return fake_channel.wavelength[::-1]
+
+        def wavelength_response(self, obstime=None):
+            return fake_channel.wavelength_response(obstime=obstime)[::-1]
+
+    assert u.allclose(
+        fake_spectra.temperature_response(DescendingChannel()),
+        fake_spectra.temperature_response(fake_channel),
+    )
