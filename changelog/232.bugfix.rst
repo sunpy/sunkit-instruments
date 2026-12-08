@@ -1,1 +1,1 @@
-`~sunkit_instruments.response.SourceSpectra.temperature_response` now gives the same result whatever the wavelength unit of the spectra; spectra in units other than Angstrom gave a zero response.
+`~sunkit_instruments.response.SourceSpectra.temperature_response` now gives the same result whatever the wavelength unit of the spectra; spectra in a unit other than Angstrom were compared with the channel wavelengths as plain numbers, which gave a zero response or the response to the wrong part of the spectra.
