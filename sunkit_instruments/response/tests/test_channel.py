@@ -104,3 +104,30 @@ def test_temperature_response_line(fake_channel, offset):
     for order in [slice(None), slice(None, None, -1)]:
         spectra = SourceSpectra([1e6] * u.K, wavelength[order], data[:, order])
         assert u.allclose(spectra.temperature_response(fake_channel), expected * u.Quantity(1, "photon cm3 s-1 sr-1"))
+
+
+def test_temperature_response_coarse_spectra(fake_channel):
+    # A flat spectrum gives the same response however coarsely it is sampled,
+    # here with no sample within 2 Angstrom of the peak of the channel
+    responses = []
+    for step in [0.1, 5]:
+        wavelength = np.arange(97.5, 203, step) * u.AA
+        data = np.ones((1, wavelength.size)) * u.Unit("photon cm3 s-1 sr-1 Angstrom-1")
+        responses.append(SourceSpectra([1e6] * u.K, wavelength, data).temperature_response(fake_channel))
+    assert u.allclose(*responses)
+
+
+def test_temperature_response_descending_channel(fake_channel, fake_spectra):
+    # The same channel with its wavelengths in descending order, as a channel defined in energy has
+    class DescendingChannel(TestChannel):
+        @property
+        def wavelength(self):
+            return fake_channel.wavelength[::-1]
+
+        def wavelength_response(self, obstime=None):
+            return fake_channel.wavelength_response(obstime=obstime)[::-1]
+
+    assert u.allclose(
+        fake_spectra.temperature_response(DescendingChannel()),
+        fake_spectra.temperature_response(fake_channel),
+    )
