@@ -1,0 +1,1 @@
+Added ``electron_per_photon`` to `sunkit_instruments.response.abstractions.AbstractChannel`, the number of electrons that a detected photon frees. A channel can override it when this is not the photon energy divided by the energy needed to free one electron.

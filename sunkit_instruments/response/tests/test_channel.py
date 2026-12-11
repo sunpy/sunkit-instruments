@@ -70,6 +70,26 @@ def test_wavelength_response(fake_channel):
     assert isinstance(fake_channel.wavelength_response(), u.Quantity)
 
 
+def test_electron_per_photon(fake_channel):
+    default = fake_channel.electron_per_photon
+    assert u.allclose(default, fake_channel.energy_per_photon / fake_channel.energy_per_electron)
+
+    # A channel can replace the default, and the wavelength response follows it
+    class FlooredChannel(TestChannel):
+        @property
+        @u.quantity_input
+        def electron_per_photon(self) -> u.electron / u.photon:
+            return np.maximum(super().electron_per_photon, 25 * u.electron / u.photon)
+
+    floored = FlooredChannel()
+    peak = fake_channel.wavelength_response().argmax()
+    assert floored.electron_per_photon[peak] > default[peak]
+    assert u.isclose(
+        floored.wavelength_response()[peak] / fake_channel.wavelength_response()[peak],
+        floored.electron_per_photon[peak] / default[peak],
+    )
+
+
 @pytest.fixture
 def fake_spectra():
     temperature = np.logspace(5, 8, 100) * u.K

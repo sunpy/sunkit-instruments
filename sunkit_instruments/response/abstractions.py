@@ -34,10 +34,9 @@ class AbstractChannel(abc.ABC):
         area_eff = self.effective_area(obstime=obstime)
         return (
             area_eff
-            * self.energy_per_photon
+            * self.electron_per_photon
             * self.pixel_solid_angle
             * self.camera_gain
-            / self.energy_per_electron
         )
 
     @u.quantity_input
@@ -67,6 +66,19 @@ class AbstractChannel(abc.ABC):
     @u.quantity_input
     def energy_per_photon(self) -> u.eV / u.photon:
         return self.wavelength.to("eV", equivalencies=u.spectral()) / u.photon
+
+    @property
+    @u.quantity_input
+    def electron_per_photon(self) -> u.electron / u.photon:
+        """
+        Number of electrons that a detected photon frees in the detector.
+
+        By default, this is the energy of the photon divided by the energy
+        needed to free one electron. Override it for a detector that does
+        not follow this, for example one in which a detected photon frees
+        at least one electron.
+        """
+        return self.energy_per_photon / self.energy_per_electron
 
     @abc.abstractmethod
     @u.quantity_input
