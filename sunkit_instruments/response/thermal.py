@@ -157,12 +157,14 @@ class SourceSpectra:
             time-dependent instrument degradation.
         """
         wave_response = channel.wavelength_response(obstime=obstime)
+        # Converting a float32 grid can shift samples relative to narrow emission lines.
+        wavelength = channel.wavelength.astype(float, copy=False)
         da_response = xarray.DataArray(
             wave_response.to_value(wave_response.unit),
             dims=['wavelength'],
             coords=[xarray.Variable('wavelength',
-                                   channel.wavelength.to_value('Angstrom'),
-                                   attrs={'unit': 'Angstrom'}),],
+                                   wavelength.to_value(self._da.wavelength.unit),
+                                   attrs={'unit': self._da.wavelength.unit}),],
             attrs={'unit': wave_response.unit.to_string()}
         )
         spec_interp = self._da.interp(
