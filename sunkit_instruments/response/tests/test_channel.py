@@ -8,10 +8,12 @@ from sunkit_instruments.response.abstractions import AbstractChannel
 
 
 class TestChannel(AbstractChannel):
+    wavelength_dtype = np.float64
+
     @property
     @u.quantity_input
     def wavelength(self) -> u.Angstrom:
-        return np.linspace(100, 200, 100) * u.AA
+        return np.linspace(100, 200, 100, dtype=self.wavelength_dtype) * u.AA
 
     @u.quantity_input
     def degradation(self, obstime=None) -> u.dimensionless_unscaled:
@@ -85,13 +87,17 @@ def test_spectra_repr(fake_spectra):
     assert isinstance(fake_spectra.__repr__(), str)
 
 
-def test_temperature_response_wavelength_unit(fake_channel, fake_spectra):
+@pytest.mark.parametrize("dtype", [np.float32, np.float64])
+def test_temperature_response_wavelength_unit(fake_channel, fake_spectra, dtype):
+    fake_channel.wavelength_dtype = dtype
     spectra_nm = SourceSpectra(
         fake_spectra.temperature,
         fake_spectra.wavelength.to("nm"),
         fake_spectra.data.to("photon cm3 s-1 sr-1 nm-1"),
     )
-    assert u.allclose(spectra_nm.temperature_response(fake_channel), fake_spectra.temperature_response(fake_channel))
+    assert u.allclose(
+        spectra_nm.temperature_response(fake_channel), fake_spectra.temperature_response(fake_channel), rtol=1e-10
+    )
 
 
 @pytest.mark.parametrize('obstime', [None, '2020-01-01'])
