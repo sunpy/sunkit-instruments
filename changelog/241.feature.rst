@@ -1,0 +1,2 @@
+Adds :func:`sunkit_instruments.convolve_map` for convolving SunPy maps with
+array-like or callable kernels.
